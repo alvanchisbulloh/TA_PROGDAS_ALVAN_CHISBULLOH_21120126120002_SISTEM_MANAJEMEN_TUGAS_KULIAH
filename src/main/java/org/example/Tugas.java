@@ -1,6 +1,8 @@
+package org.example;
+
 // 19. CLASS TUGAS (PENERAPAN OOP)
 
-class Tugas {
+public class Tugas {
 
     private String mataKuliah;
     private String namaTugas;
