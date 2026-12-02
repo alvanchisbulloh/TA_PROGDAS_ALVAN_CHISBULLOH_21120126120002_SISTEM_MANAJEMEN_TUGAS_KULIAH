@@ -1,255 +1,361 @@
-package org.example;
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
-import java.awt.*;
+package org.example;
+
+import javafx.application.Application;
+import javafx.stage.Stage;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-public class SistemManajemenTugasKuliah extends JFrame {
+public class SistemManajemenTugasKuliah extends Application {
 
-    // 1. DEKLARASI VARIABEL DAN KOMPONEN
+    // 1. DEKLARASI VARIABEL
 
     private ArrayList<Tugas> daftarTugas = new ArrayList<>();
     private ArrayList<Tugas> hasilPencarian = new ArrayList<>();
 
-    private JTextField txtMataKuliah;
-    private JTextField txtNamaTugas;
-    private JTextField txtHari;
-    private JTextField txtJam;
-    private JTextField txtDeadline;
-    private JTextField txtCari;
+    private ObservableList<Tugas> dataTabel =
+            FXCollections.observableArrayList();
 
-    private JComboBox<String> cbPrioritas;
-    private JComboBox<String> cbStatus;
+    private TextField txtMataKuliah;
+    private TextField txtNamaTugas;
+    private TextField txtHari;
+    private TextField txtJam;
+    private TextField txtDeadline;
+    private TextField txtCari;
 
-    private JTable tabel;
-    private DefaultTableModel modelTabel;
+    private ComboBox<String> cbPrioritas;
+    private ComboBox<String> cbStatus;
 
-    // File penyimpanan CSV berada di folder kerja proyek
+    private TableView<Tugas> tabel;
+
     private final Path fileCSV = Paths.get(
             System.getProperty("user.dir"),
             "tugas.csv"
     );
 
-    // 2. CONSTRUCTOR
+    // 2. MEMBUAT JENDELA UTAMA
 
-    public SistemManajemenTugasKuliah() {
+    @Override
+    public void start(Stage stage) {
 
-        setTitle("Sistem Manajemen Tugas Kuliah");
-        setSize(1000, 750);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
+        stage.setTitle("Sistem Manajemen Tugas Kuliah");
 
-        buatTampilan();
+        // Membuat tampilan
+        BorderPane root = buatTampilan();
 
-        // Memuat data lama saat aplikasi dibuka
+        // Memuat data lama
         muatData();
 
-        // Menampilkan data yang sudah dimuat
+        // Menampilkan data
         tampilkanData("");
 
+        Scene scene = new Scene(root, 1000, 750);
+
+        stage.setScene(scene);
+        stage.show();
     }
 
     // 3. MEMBUAT TAMPILAN GUI
 
-    private void buatTampilan() {
+    private BorderPane buatTampilan() {
 
-        setLayout(new BorderLayout(10, 10));
+        BorderPane root = new BorderPane();
+        root.setPadding(new javafx.geometry.Insets(10));
 
-        // Judul aplikasi
-        JLabel judul = new JLabel(
-                "SISTEM MANAJEMEN TUGAS KULIAH",
-                SwingConstants.CENTER
+        // JUDUL APLIKASI
+
+        Label judul = new Label(
+                "SISTEM MANAJEMEN TUGAS KULIAH"
         );
 
-        judul.setFont(new Font("Arial", Font.BOLD, 22));
-        judul.setBorder(BorderFactory.createEmptyBorder(
-                20, 10, 10, 10
-        ));
+        judul.setStyle(
+                "-fx-font-size: 22px;" +
+                        "-fx-font-weight: bold;"
+        );
 
-        add(judul, BorderLayout.NORTH);
+        HBox panelJudul = new HBox(judul);
+        panelJudul.setAlignment(
+                javafx.geometry.Pos.CENTER
+        );
+        panelJudul.setPadding(
+                new javafx.geometry.Insets(15)
+        );
+
+        root.setTop(panelJudul);
 
         // FORM INPUT
 
-        JPanel panelForm = new JPanel(
-                new GridLayout(7, 2, 10, 10)
+        GridPane panelForm = new GridPane();
+
+        panelForm.setHgap(10);
+        panelForm.setVgap(10);
+        panelForm.setPadding(
+                new javafx.geometry.Insets(10)
         );
 
-        panelForm.setBorder(
-                BorderFactory.createTitledBorder("Form Input Tugas")
+        txtMataKuliah = new TextField();
+        txtNamaTugas = new TextField();
+        txtHari = new TextField();
+        txtJam = new TextField();
+        txtDeadline = new TextField();
+
+        txtDeadline.setPromptText("Contoh: 10-12-2026");
+
+        cbPrioritas = new ComboBox<>();
+        cbPrioritas.getItems().addAll(
+                "Rendah", "Sedang", "Tinggi"
+        );
+        cbPrioritas.setValue("Rendah");
+
+        cbStatus = new ComboBox<>();
+        cbStatus.getItems().addAll(
+                "Belum Dikerjakan",
+                "Sedang Dikerjakan",
+                "Selesai"
+        );
+        cbStatus.setValue("Belum Dikerjakan");
+
+        // Menambahkan komponen form
+
+        panelForm.add(new Label("Mata Kuliah"), 0, 0);
+        panelForm.add(txtMataKuliah, 1, 0);
+
+        panelForm.add(new Label("Nama Tugas"), 0, 1);
+        panelForm.add(txtNamaTugas, 1, 1);
+
+        panelForm.add(new Label("Hari Kuliah"), 0, 2);
+        panelForm.add(txtHari, 1, 2);
+
+        panelForm.add(new Label("Jam Kuliah"), 0, 3);
+        panelForm.add(txtJam, 1, 3);
+
+        panelForm.add(new Label("Deadline"), 0, 4);
+        panelForm.add(txtDeadline, 1, 4);
+
+        panelForm.add(new Label("Prioritas"), 0, 5);
+        panelForm.add(cbPrioritas, 1, 5);
+
+        panelForm.add(new Label("Status"), 0, 6);
+        panelForm.add(cbStatus, 1, 6);
+
+        // FORM DIBUNGKUS DALAM TAMPILAN
+
+        TitledPane bagianForm = new TitledPane(
+                "Form Input Tugas",
+                panelForm
         );
 
-        txtMataKuliah = new JTextField();
-        txtNamaTugas = new JTextField();
-        txtHari = new JTextField();
-        txtJam = new JTextField();
-        txtDeadline = new JTextField();
-
-        txtDeadline.setToolTipText("Contoh: 10-12-2026");
-
-        cbPrioritas = new JComboBox<>(
-                new String[]{"Rendah", "Sedang", "Tinggi"}
-        );
-
-        cbStatus = new JComboBox<>(
-                new String[]{
-                        "Belum Dikerjakan",
-                        "Sedang Dikerjakan",
-                        "Selesai"
-                }
-        );
-
-        panelForm.add(new JLabel("Mata Kuliah"));
-        panelForm.add(txtMataKuliah);
-
-        panelForm.add(new JLabel("Nama Tugas"));
-        panelForm.add(txtNamaTugas);
-
-        panelForm.add(new JLabel("Hari Kuliah"));
-        panelForm.add(txtHari);
-
-        panelForm.add(new JLabel("Jam Kuliah"));
-        panelForm.add(txtJam);
-
-        panelForm.add(new JLabel("Deadline"));
-        panelForm.add(txtDeadline);
-
-        panelForm.add(new JLabel("Prioritas"));
-        panelForm.add(cbPrioritas);
-
-        panelForm.add(new JLabel("Status"));
-        panelForm.add(cbStatus);
+        bagianForm.setCollapsible(false);
 
         // TOMBOL
 
-        JButton btnTambah = new JButton("Tambah");
-        JButton btnEdit = new JButton("Edit");
-        JButton btnHapus = new JButton("Hapus");
-        JButton btnBersihkan = new JButton("Bersihkan");
+        Button btnTambah = new Button("Tambah");
+        Button btnEdit = new Button("Edit");
+        Button btnHapus = new Button("Hapus");
+        Button btnBersihkan = new Button("Bersihkan");
 
-        JPanel panelTombol = new JPanel(
-                new FlowLayout(FlowLayout.CENTER, 10, 10)
+        HBox panelTombol = new HBox(
+                10,
+                btnTambah,
+                btnEdit,
+                btnHapus,
+                btnBersihkan
         );
 
-        panelTombol.add(btnTambah);
-        panelTombol.add(btnEdit);
-        panelTombol.add(btnHapus);
-        panelTombol.add(btnBersihkan);
+        panelTombol.setAlignment(
+                javafx.geometry.Pos.TOP_LEFT
+        );
 
+        panelTombol.setPadding(
+                new javafx.geometry.Insets(8)
+        );
 
         // Menghubungkan tombol dengan method
-        btnTambah.addActionListener(e -> tambahTugas());
-        btnEdit.addActionListener(e -> editTugas());
-        btnHapus.addActionListener(e -> hapusTugas());
-        btnBersihkan.addActionListener(e -> bersihkanForm());
 
+        btnTambah.setOnAction(e -> tambahTugas());
+        btnEdit.setOnAction(e -> editTugas());
+        btnHapus.setOnAction(e -> hapusTugas());
+        btnBersihkan.setOnAction(e -> bersihkanForm());
 
-        // Panel bagian atas
-        JPanel panelAtas = new JPanel(new BorderLayout());
+        // PANEL BAGIAN ATAS
 
-        panelAtas.add(panelForm, BorderLayout.CENTER);
-        panelAtas.add(panelTombol, BorderLayout.SOUTH);
+        VBox panelAtas = new VBox(
+                bagianForm,
+                panelTombol
+        );
 
         // TABEL DATA TUGAS
 
-        modelTabel = new DefaultTableModel(
-                new String[]{
-                        "Mata Kuliah",
-                        "Nama Tugas",
-                        "Hari",
-                        "Jam Kuliah",
-                        "Deadline",
-                        "Prioritas",
-                        "Status"
-                }, 0
-        ) {
+        tabel = new TableView<>();
 
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-
-        };
-
-        tabel = new JTable(modelTabel);
-
-        tabel.setSelectionMode(
-                ListSelectionModel.SINGLE_SELECTION
+        tabel.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
         );
 
-        JScrollPane scrollPane = new JScrollPane(tabel);
+        TableColumn<Tugas, String> kolomMataKuliah =
+                new TableColumn<>("Mata Kuliah");
 
-        JPanel panelTabel = new JPanel(new BorderLayout(5, 5));
-
-        panelTabel.setBorder(
-                BorderFactory.createTitledBorder("Daftar Tugas")
+        kolomMataKuliah.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getMataKuliah()
+                )
         );
+
+        TableColumn<Tugas, String> kolomNamaTugas =
+                new TableColumn<>("Nama Tugas");
+
+        kolomNamaTugas.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getNamaTugas()
+                )
+        );
+
+        TableColumn<Tugas, String> kolomHari =
+                new TableColumn<>("Hari");
+
+        kolomHari.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getHari()
+                )
+        );
+
+        TableColumn<Tugas, String> kolomJam =
+                new TableColumn<>("Jam Kuliah");
+
+        kolomJam.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getJam()
+                )
+        );
+
+        TableColumn<Tugas, String> kolomDeadline =
+                new TableColumn<>("Deadline");
+
+        kolomDeadline.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getDeadline()
+                )
+        );
+
+        TableColumn<Tugas, String> kolomPrioritas =
+                new TableColumn<>("Prioritas");
+
+        kolomPrioritas.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getPrioritas()
+                )
+        );
+
+        TableColumn<Tugas, String> kolomStatus =
+                new TableColumn<>("Status");
+
+        kolomStatus.setCellValueFactory(
+                data -> new javafx.beans.property.SimpleStringProperty(
+                        data.getValue().getStatus()
+                )
+        );
+
+        tabel.getColumns().addAll(
+                kolomMataKuliah,
+                kolomNamaTugas,
+                kolomHari,
+                kolomJam,
+                kolomDeadline,
+                kolomPrioritas,
+                kolomStatus
+        );
+
+        tabel.setItems(dataTabel);
 
         // PENCARIAN
 
-        txtCari = new JTextField();
-
-        txtCari.setToolTipText(
+        txtCari = new TextField();
+        txtCari.setPromptText(
                 "Cari berdasarkan mata kuliah atau nama tugas"
         );
 
-        panelTabel.add(txtCari, BorderLayout.NORTH);
-        panelTabel.add(scrollPane, BorderLayout.CENTER);
-
-
-        // Pencarian otomatis ketika pengguna mengetik
-        txtCari.getDocument().addDocumentListener(
-                new DocumentListener() {
-
-                    @Override
-                    public void insertUpdate(DocumentEvent e) {
-                        cariTugas();
-                    }
-
-                    @Override
-                    public void removeUpdate(DocumentEvent e) {
-                        cariTugas();
-                    }
-
-                    @Override
-                    public void changedUpdate(DocumentEvent e) {
-                        cariTugas();
-                    }
-
+        txtCari.textProperty().addListener(
+                (observable, nilaiLama, nilaiBaru) -> {
+                    cariTugas();
                 }
         );
 
-
-        // Ketika baris tabel dipilih, data masuk ke form
-        tabel.getSelectionModel().addListSelectionListener(e -> {
-
-            if (!e.getValueIsAdjusting()) {
-                isiFormDariTabel();
-            }
-
-        });
-
-
-        // Menggabungkan seluruh panel
-        JPanel panelKonten = new JPanel(new BorderLayout(10, 10));
-
-        panelKonten.setBorder(
-                BorderFactory.createEmptyBorder(10, 10, 10, 10)
+        // PANEL TABEL
+        VBox panelTabel = new VBox(
+                10,
+                txtCari,
+                tabel
         );
 
-        panelKonten.add(panelAtas, BorderLayout.NORTH);
-        panelKonten.add(panelTabel, BorderLayout.CENTER);
+// PANEL TOMBOL DI SEBELAH KANAN
+        VBox panelTombolKanan = new VBox(
+                10,
+                btnTambah,
+                btnEdit,
+                btnHapus,
+                btnBersihkan
+        );
 
-        add(panelKonten, BorderLayout.CENTER);
+        panelTombolKanan.setPrefWidth(110);
+        panelTombolKanan.setAlignment(
+                javafx.geometry.Pos.TOP_CENTER
+        );
 
+// MENGGABUNGKAN TABEL DAN TOMBOL
+        HBox panelDaftar = new HBox(
+                10,
+                panelTabel,
+                panelTombolKanan
+        );
+
+        HBox.setHgrow(
+                panelTabel,
+                javafx.scene.layout.Priority.ALWAYS
+        );
+
+// MEMBUAT JUDUL BAGIAN TABEL
+        TitledPane bagianTabel = new TitledPane(
+                "Daftar Tugas",
+                panelDaftar
+        );
+
+        bagianTabel.setCollapsible(false);
+        bagianTabel.setCollapsible(false);
+
+        // KETIKA BARIS TABEL DIPILIH
+
+        tabel.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((observable, lama, baru) -> {
+
+                    if (baru != null) {
+                        isiFormDariTabel();
+                    }
+
+                });
+
+        // MENGGABUNGKAN SELURUH PANEL
+
+        VBox panelKonten = new VBox(
+                15,
+                panelAtas,
+                bagianTabel
+        );
+
+        root.setCenter(panelKonten);
+
+        return root;
     }
-
 
     // 4. METHOD TAMBAH TUGAS
 
@@ -263,20 +369,17 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
         daftarTugas.add(tugas);
 
-        // Menyimpan perubahan ke CSV
         simpanData();
 
         tampilkanData(txtCari.getText());
 
         bersihkanForm();
 
-        JOptionPane.showMessageDialog(
-                this,
+        tampilkanPesan(
+                Alert.AlertType.INFORMATION,
                 "Tugas berhasil ditambahkan!"
         );
-
     }
-
 
     // 5. METHOD EDIT TUGAS
 
@@ -286,8 +389,8 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
         if (tugas == null) {
 
-            JOptionPane.showMessageDialog(
-                    this,
+            tampilkanPesan(
+                    Alert.AlertType.WARNING,
                     "Pilih tugas yang ingin diedit!"
             );
 
@@ -298,7 +401,6 @@ public class SistemManajemenTugasKuliah extends JFrame {
             return;
         }
 
-        // Mengubah data objek yang dipilih
         Tugas dataBaru = ambilDataForm();
 
         tugas.setMataKuliah(dataBaru.getMataKuliah());
@@ -315,13 +417,11 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
         bersihkanForm();
 
-        JOptionPane.showMessageDialog(
-                this,
+        tampilkanPesan(
+                Alert.AlertType.INFORMATION,
                 "Data tugas berhasil diperbarui!"
         );
-
     }
-
 
     // 6. METHOD HAPUS TUGAS
 
@@ -331,22 +431,27 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
         if (tugas == null) {
 
-            JOptionPane.showMessageDialog(
-                    this,
+            tampilkanPesan(
+                    Alert.AlertType.WARNING,
                     "Pilih tugas yang ingin dihapus!"
             );
 
             return;
         }
 
-        int konfirmasi = JOptionPane.showConfirmDialog(
-                this,
-                "Apakah kamu yakin ingin menghapus tugas ini?",
-                "Konfirmasi Hapus",
-                JOptionPane.YES_NO_OPTION
+        Alert konfirmasi = new Alert(
+                Alert.AlertType.CONFIRMATION
         );
 
-        if (konfirmasi == JOptionPane.YES_OPTION) {
+        konfirmasi.setTitle("Konfirmasi Hapus");
+        konfirmasi.setHeaderText(null);
+        konfirmasi.setContentText(
+                "Apakah kamu yakin ingin menghapus tugas ini?"
+        );
+
+        if (konfirmasi.showAndWait().orElse(
+                ButtonType.CANCEL
+        ) == ButtonType.OK) {
 
             daftarTugas.remove(tugas);
 
@@ -356,15 +461,12 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
             bersihkanForm();
 
-            JOptionPane.showMessageDialog(
-                    this,
+            tampilkanPesan(
+                    Alert.AlertType.INFORMATION,
                     "Tugas berhasil dihapus!"
             );
-
         }
-
     }
-
 
     // 7. MENGAMBIL DATA FORM
 
@@ -376,12 +478,10 @@ public class SistemManajemenTugasKuliah extends JFrame {
                 txtHari.getText().trim(),
                 txtJam.getText().trim(),
                 txtDeadline.getText().trim(),
-                cbPrioritas.getSelectedItem().toString(),
-                cbStatus.getSelectedItem().toString()
+                cbPrioritas.getValue(),
+                cbStatus.getValue()
         );
-
     }
-
 
     // 8. VALIDASI FORM
 
@@ -395,34 +495,34 @@ public class SistemManajemenTugasKuliah extends JFrame {
                         || txtDeadline.getText().trim().isEmpty()
         ) {
 
-            JOptionPane.showMessageDialog(
-                    this,
+            tampilkanPesan(
+                    Alert.AlertType.WARNING,
                     "Semua data harus diisi!"
             );
 
             return false;
-
         }
 
         return true;
-
     }
-
 
     // 9. MENAMPILKAN DATA KE TABEL
 
     private void tampilkanData(String keyword) {
 
-        modelTabel.setRowCount(0);
+        dataTabel.clear();
 
         hasilPencarian.clear();
 
+        keyword = keyword.toLowerCase(Locale.ROOT);
+
         for (Tugas tugas : daftarTugas) {
 
-            String mataKuliah = tugas.getMataKuliah().toLowerCase();
-            String namaTugas = tugas.getNamaTugas().toLowerCase();
+            String mataKuliah =
+                    tugas.getMataKuliah().toLowerCase(Locale.ROOT);
 
-            keyword = keyword.toLowerCase();
+            String namaTugas =
+                    tugas.getNamaTugas().toLowerCase(Locale.ROOT);
 
             if (
                     mataKuliah.contains(keyword)
@@ -431,48 +531,24 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
                 hasilPencarian.add(tugas);
 
-                modelTabel.addRow(new Object[]{
-                        tugas.getMataKuliah(),
-                        tugas.getNamaTugas(),
-                        tugas.getHari(),
-                        tugas.getJam(),
-                        tugas.getDeadline(),
-                        tugas.getPrioritas(),
-                        tugas.getStatus()
-                });
-
+                dataTabel.add(tugas);
             }
-
         }
-
     }
-
 
     // 10. METHOD PENCARIAN
 
     private void cariTugas() {
 
         tampilkanData(txtCari.getText());
-
     }
-
 
     // 11. MENGAMBIL TUGAS YANG DIPILIH
 
     private Tugas getTugasTerpilih() {
 
-        int baris = tabel.getSelectedRow();
-
-        if (baris >= 0 && baris < hasilPencarian.size()) {
-
-            return hasilPencarian.get(baris);
-
-        }
-
-        return null;
-
+        return tabel.getSelectionModel().getSelectedItem();
     }
-
 
     // 12. MENGISI FORM DARI TABEL
 
@@ -488,31 +564,26 @@ public class SistemManajemenTugasKuliah extends JFrame {
             txtJam.setText(tugas.getJam());
             txtDeadline.setText(tugas.getDeadline());
 
-            cbPrioritas.setSelectedItem(tugas.getPrioritas());
-            cbStatus.setSelectedItem(tugas.getStatus());
-
+            cbPrioritas.setValue(tugas.getPrioritas());
+            cbStatus.setValue(tugas.getStatus());
         }
-
     }
-
 
     // 13. MEMBERSIHKAN FORM
 
     private void bersihkanForm() {
 
-        txtMataKuliah.setText("");
-        txtNamaTugas.setText("");
-        txtHari.setText("");
-        txtJam.setText("");
-        txtDeadline.setText("");
+        txtMataKuliah.clear();
+        txtNamaTugas.clear();
+        txtHari.clear();
+        txtJam.clear();
+        txtDeadline.clear();
 
-        cbPrioritas.setSelectedIndex(1);
-        cbStatus.setSelectedIndex(0);
+        cbPrioritas.setValue("Rendah");
+        cbStatus.setValue("Belum Dikerjakan");
 
-        tabel.clearSelection();
-
+        tabel.getSelectionModel().clearSelection();
     }
-
 
     // 14. MENYIMPAN DATA KE FILE CSV
 
@@ -523,14 +594,12 @@ public class SistemManajemenTugasKuliah extends JFrame {
                 StandardCharsets.UTF_8
         )) {
 
-            // Header CSV
             writer.write(
                     "Mata Kuliah,Nama Tugas,Hari,Jam,Deadline,Prioritas,Status"
             );
 
             writer.newLine();
 
-            // Menulis seluruh data tugas
             for (Tugas tugas : daftarTugas) {
 
                 String baris = String.join(",",
@@ -545,31 +614,23 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
                 writer.write(baris);
                 writer.newLine();
-
             }
 
         } catch (IOException e) {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Gagal menyimpan data: " + e.getMessage(),
-                    "Kesalahan",
-                    JOptionPane.ERROR_MESSAGE
+            tampilkanPesan(
+                    Alert.AlertType.ERROR,
+                    "Gagal menyimpan data: " + e.getMessage()
             );
-
         }
-
     }
-
 
     // 15. FORMAT DATA CSV
 
     private String formatCSV(String teks) {
 
         return "\"" + teks.replace("\"", "\"\"") + "\"";
-
     }
-
 
     // 16. MEMUAT DATA DARI FILE CSV
 
@@ -590,12 +651,10 @@ public class SistemManajemenTugasKuliah extends JFrame {
 
             while ((baris = reader.readLine()) != null) {
 
-                // Melewati header
                 if (barisPertama) {
 
                     barisPertama = false;
                     continue;
-
                 }
 
                 List<String> data = bacaCSV(baris);
@@ -613,24 +672,17 @@ public class SistemManajemenTugasKuliah extends JFrame {
                     );
 
                     daftarTugas.add(tugas);
-
                 }
-
             }
 
         } catch (IOException e) {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Gagal memuat data: " + e.getMessage(),
-                    "Kesalahan",
-                    JOptionPane.ERROR_MESSAGE
+            tampilkanPesan(
+                    Alert.AlertType.ERROR,
+                    "Gagal memuat data: " + e.getMessage()
             );
-
         }
-
     }
-
 
     // 17. MEMBACA FORMAT CSV
 
@@ -660,7 +712,6 @@ public class SistemManajemenTugasKuliah extends JFrame {
                 } else {
 
                     dalamKutip = !dalamKutip;
-
                 }
 
             } else if (karakter == ',' && !dalamKutip) {
@@ -671,30 +722,34 @@ public class SistemManajemenTugasKuliah extends JFrame {
             } else {
 
                 nilai.append(karakter);
-
             }
-
         }
 
         hasil.add(nilai.toString());
 
         return hasil;
-
     }
 
+    // 18. MENAMPILKAN PESAN
 
-    // 18. METHOD MAIN
+    private void tampilkanPesan(
+            Alert.AlertType jenis,
+            String pesan
+    ) {
+
+        Alert alert = new Alert(jenis);
+
+        alert.setTitle("Sistem Manajemen Tugas Kuliah");
+        alert.setHeaderText(null);
+        alert.setContentText(pesan);
+
+        alert.showAndWait();
+    }
+
+    // 19. METHOD MAIN
 
     public static void main(String[] args) {
 
-        SwingUtilities.invokeLater(() -> {
-
-            new SistemManajemenTugasKuliah().setVisible(true);
-
-        });
-
+        launch(args);
     }
-
 }
-
-
